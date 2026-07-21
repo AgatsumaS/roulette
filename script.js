@@ -19,6 +19,10 @@ const MAX_SLOTS = 60;
 const PRESET_VERSION = 1;
 const TAU = Math.PI * 2;
 const POINTER_ANGLE = -Math.PI / 2;
+const SPIN_DURATION_MIN = 16800;
+const SPIN_DURATION_VARIANCE = 3600;
+const SPIN_EXTRA_TURNS_MIN = 5;
+const SPIN_EXTRA_TURNS_VARIANCE = 3;
 
 let items = [];
 let activeNames = [];
@@ -529,14 +533,17 @@ function spin() {
   boostText.textContent = "";
   render();
 
-  const duration = 5200 + randomIndex(1000);
+  const duration = SPIN_DURATION_MIN + randomIndex(SPIN_DURATION_VARIANCE);
   const start = performance.now();
   const startRotation = rotation;
-  const extraTurns = 4 + randomIndex(3);
+  const extraTurns = SPIN_EXTRA_TURNS_MIN + randomIndex(SPIN_EXTRA_TURNS_VARIANCE);
   const targetIndex = randomIndex(items.length);
   const slice = TAU / items.length;
   const targetCenter = targetIndex * slice + slice / 2;
-  const finalRotation = POINTER_ANGLE - targetCenter + extraTurns * TAU;
+  const currentAngle = normalizeAngle(startRotation);
+  const targetRotation = normalizeAngle(POINTER_ANGLE - targetCenter);
+  const forwardDelta = normalizeAngle(targetRotation - currentAngle);
+  const finalRotation = startRotation + forwardDelta + extraTurns * TAU;
 
   function frame(now) {
     const progress = clamp((now - start) / duration, 0, 1);
@@ -557,6 +564,10 @@ function spin() {
 
 function easeOutCubic(t) {
   return 1 - Math.pow(1 - t, 5);
+}
+
+function normalizeAngle(angle) {
+  return ((angle % TAU) + TAU) % TAU;
 }
 
 function finishSpin() {
